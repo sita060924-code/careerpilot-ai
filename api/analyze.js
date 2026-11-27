@@ -86,7 +86,7 @@ The ATS score is an estimate, not a real employer ATS result.
       const controller = new AbortController();
       const timeout = setTimeout(
         () => controller.abort(),
-        7000
+        25000
       );
 
       try {
