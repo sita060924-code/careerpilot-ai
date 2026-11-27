@@ -47,7 +47,6 @@ JOB DESCRIPTION:
 ${jobDescription}
 
 Return ONLY valid JSON in this exact format:
-
 {
   "ats_score": 75,
   "summary": "A short resume analysis.",
@@ -71,7 +70,7 @@ The ATS score is an estimate, not a real employer ATS result.
 `;
 
     const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
       {
         method: "POST",
         headers: {
