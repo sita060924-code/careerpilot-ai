@@ -1,4 +1,7 @@
 
+const sleep = (ms) =>
+  new Promise((resolve) => setTimeout(resolve, ms));
+
 module.exports = async (req, res) => {
   if (req.method !== "POST") {
     return res.status(405).json({
@@ -28,7 +31,10 @@ module.exports = async (req, res) => {
       });
     }
 
-    if (resume.length > 20000 || jobDescription.length > 15000) {
+    if (
+      resume.length > 20000 ||
+      jobDescription.length > 15000
+    ) {
       return res.status(400).json({
         error: "Your text is too long. Please shorten it."
       });
@@ -69,40 +75,96 @@ Do not invent qualifications or experience.
 The ATS score is an estimate, not a real employer ATS result.
 `;
 
-    const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey
-        },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [{ text: prompt }]
+    const apiUrl =
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent";
+
+    let result;
+    let lastStatus = 502;
+
+    // Try at most twice for temporary Gemini errors.
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const controller = new AbortController();
+      const timeout = setTimeout(
+        () => controller.abort(),
+        7000
+      );
+
+      try {
+        const response = await fetch(apiUrl, {
+          method: "POST",
+          signal: controller.signal,
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [{ text: prompt }]
+              }
+            ],
+            generationConfig: {
+              responseMimeType: "application/json",
+              temperature: 0.3
             }
-          ],
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature: 0.3
-          }
-        })
+          })
+        });
+
+        result = await response.json();
+        lastStatus = response.status;
+
+        if (response.ok) {
+          break;
+        }
+
+        console.error(
+          `Gemini attempt ${attempt} failed:`,
+          response.status,
+          result
+        );
+
+        const temporaryError = [
+          429, 500, 502, 503, 504
+        ].includes(response.status);
+
+        if (!temporaryError || attempt === 2) {
+          return res.status(502).json({
+            error: response.status === 503
+              ? "Gemini is temporarily busy. Please try again shortly."
+              : "Gemini could not analyze the resume. Please try again."
+          });
+        }
+      } catch (error) {
+        console.error(
+          `Gemini attempt ${attempt} error:`,
+          error.message
+        );
+
+        if (attempt === 2) {
+          return res.status(502).json({
+            error: error.name === "AbortError"
+              ? "Gemini took too long to respond. Please try again."
+              : "Could not connect to Gemini. Please try again."
+          });
+        }
+      } finally {
+        clearTimeout(timeout);
       }
-    );
 
-    const result = await response.json();
+      await sleep(700);
+    }
 
-    if (!response.ok) {
-      console.error("Gemini API error:", result);
+    if (!result?.candidates?.length) {
+      console.error("Empty Gemini response:", lastStatus);
+
       return res.status(502).json({
-        error: "Gemini could not analyze the resume. Please try again."
+        error: "Gemini returned an empty response. Please try again."
       });
     }
 
     const generatedText =
-      result.candidates?.[0]?.content?.parts
-        ?.map(part => part.text || "")
+      result.candidates[0].content?.parts
+        ?.map((part) => part.text || "")
         .join("");
 
     if (!generatedText) {
