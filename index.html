@@ -4,7 +4,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CareerPilot AI</title>
+  <meta name="theme-color" content="#14251D">
+  <title>CareerPilot AI | Your Career, Your Next Move</title>
 
   <style>
     :root {
@@ -16,6 +17,7 @@
       --text: #202820;
       --muted: #737C70;
       --border: #DDE2D7;
+      --soft-green: #EDF1E8;
     }
 
     * {
@@ -163,36 +165,136 @@
 
     #results {
       display: none;
-      margin-top: 25px;
+      margin-top: 30px;
+    }
+
+    .results-heading {
+      color: var(--primary);
+      font-size: 22px;
+      margin-bottom: 5px;
+    }
+
+    .results-subtitle {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 20px;
     }
 
     .result-card {
       background: white;
       border: 1px solid var(--border);
-      padding: 22px;
-      border-radius: 12px;
+      padding: 24px;
+      border-radius: 14px;
       margin-top: 15px;
     }
 
     .result-card h3 {
       color: var(--primary);
-      margin-bottom: 12px;
+      margin-bottom: 15px;
+      font-size: 17px;
+    }
+
+    /* Circular ATS Score */
+
+    .score-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px 0;
+    }
+
+    .score-circle {
+      --score: 0;
+      width: 165px;
+      height: 165px;
+      border-radius: 50%;
+      background: conic-gradient(
+        var(--accent) calc(var(--score) * 1%),
+        #E8EDE3 0
+      );
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.8s ease;
+    }
+
+    .score-inner {
+      width: 135px;
+      height: 135px;
+      background: white;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
     }
 
     .score {
-      font-size: 38px;
+      font-size: 39px;
       font-weight: 700;
-      color: var(--accent);
+      color: var(--primary);
+    }
+
+    .score-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .score-description {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 10px;
     }
 
     .result-card p,
     .result-card li {
       color: var(--muted);
-      line-height: 1.7;
+      line-height: 1.8;
+      font-size: 14px;
     }
 
     .result-card ul {
       padding-left: 20px;
+    }
+
+    .result-card li {
+      margin-bottom: 7px;
+    }
+
+    .keyword-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      list-style: none;
+      padding: 0 !important;
+    }
+
+    .keyword-list li {
+      background: var(--soft-green);
+      color: var(--primary);
+      padding: 8px 13px;
+      border-radius: 20px;
+      font-size: 12px;
+      margin: 0;
+    }
+
+    .result-card {
+      box-shadow: 0 4px 16px rgba(20, 37, 29, 0.035);
+    }
+
+    .report-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 20px;
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    .retry-button {
+      margin-top: 20px;
+      background: var(--primary);
     }
 
     footer {
@@ -218,6 +320,10 @@
       .card {
         padding: 22px 17px;
       }
+
+      .result-card {
+        padding: 19px;
+      }
     }
   </style>
 </head>
@@ -241,13 +347,16 @@
   <main class="container">
     <section class="card">
       <h2>Resume Analysis</h2>
+
       <p class="subtitle">
         Add your resume and the job description.
         CareerPilot AI will help you understand how to improve your application.
       </p>
 
       <form id="analysisForm">
+
         <label for="resume">Your Resume</label>
+
         <textarea
           id="resume"
           placeholder="Paste your resume text here..."
@@ -255,6 +364,7 @@
         ></textarea>
 
         <label for="jobDescription">Job Description</label>
+
         <textarea
           id="jobDescription"
           placeholder="Paste the job or internship description here..."
@@ -264,35 +374,92 @@
         <button type="submit" id="analyzeButton">
           Analyze My Resume
         </button>
+
       </form>
 
-      <p id="status" role="status"></p>
+      <p id="status" role="status" aria-live="polite"></p>
 
       <section id="results" aria-live="polite">
+
+        <h2 class="results-heading">Your Analysis Report</h2>
+
+        <p class="results-subtitle">
+          Here's how your resume matches the job description.
+        </p>
+
+        <!-- ATS Score -->
+
         <div class="result-card">
           <h3>ATS Compatibility Score</h3>
-          <div class="score" id="score">--/100</div>
+
+          <div class="score-container">
+
+            <div
+              class="score-circle"
+              id="scoreCircle"
+              role="img"
+              aria-label="ATS compatibility score"
+            >
+
+              <div class="score-inner">
+
+                <div class="score" id="score">--</div>
+
+                <div class="score-label">OUT OF 100</div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+          <p class="score-description" id="scoreDescription">
+            Your estimated resume compatibility.
+          </p>
         </div>
+
+        <!-- Summary -->
 
         <div class="result-card">
           <h3>Summary</h3>
           <p id="summary"></p>
         </div>
 
+        <!-- Strengths -->
+
         <div class="result-card">
           <h3>Your Strengths</h3>
           <ul id="strengths"></ul>
         </div>
 
+        <!-- Missing Keywords -->
+
         <div class="result-card">
           <h3>Missing Keywords</h3>
-          <ul id="keywords"></ul>
+          <ul id="keywords" class="keyword-list"></ul>
         </div>
+
+        <!-- Improvements -->
 
         <div class="result-card">
           <h3>Areas to Improve</h3>
           <ul id="improvements"></ul>
         </div>
+
+        <p class="report-note">
+          This score is an AI-generated estimate, not an actual
+          employer ATS result. Always review suggestions before
+          updating your resume.
+        </p>
+
+        <button
+          type="button"
+          class="retry-button"
+          id="retryButton"
+        >
+          Analyze Another Resume
+        </button>
+
       </section>
     </section>
   </main>
@@ -325,11 +492,49 @@
       });
     }
 
+    function updateScore(score) {
+      const circle = document.getElementById("scoreCircle");
+      const scoreText = document.getElementById("score");
+      const description = document.getElementById("scoreDescription");
+
+      if (!Number.isFinite(score)) {
+        scoreText.textContent = "N/A";
+        circle.style.setProperty("--score", 0);
+        description.textContent = "No valid score was returned.";
+        return;
+      }
+
+      const safeScore = Math.max(0, Math.min(100, score));
+
+      scoreText.textContent = safeScore;
+      circle.style.setProperty("--score", safeScore);
+
+      let message;
+
+      if (safeScore >= 80) {
+        message = "Strong match! Your resume aligns well with this role.";
+      } else if (safeScore >= 60) {
+        message = "Good starting match. A few improvements can help.";
+      } else if (safeScore >= 40) {
+        message = "Your resume needs some improvements for this role.";
+      } else {
+        message = "Consider strengthening your resume for this role.";
+      }
+
+      description.textContent = message;
+
+      circle.setAttribute(
+        "aria-label",
+        `ATS compatibility score: ${safeScore} out of 100`
+      );
+    }
+
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
 
       const resume = document.getElementById("resume").value.trim();
-      const jobDescription = document.getElementById("jobDescription").value.trim();
+      const jobDescription =
+        document.getElementById("jobDescription").value.trim();
 
       if (!resume || !jobDescription) {
         statusText.textContent = "Please fill in both fields.";
@@ -338,7 +543,9 @@
 
       button.disabled = true;
       button.textContent = "Analyzing...";
-      statusText.textContent = "Please wait while your resume is analyzed.";
+      statusText.textContent =
+        "Please wait while your resume is analyzed.";
+
       results.style.display = "none";
 
       try {
@@ -361,10 +568,7 @@
 
         const score = Number(data.ats_score);
 
-        document.getElementById("score").textContent =
-          Number.isFinite(score)
-            ? `${Math.max(0, Math.min(100, score))}/100`
-            : "N/A";
+        updateScore(score);
 
         document.getElementById("summary").textContent =
           data.summary || "No summary returned.";
@@ -374,15 +578,32 @@
         addListItems("improvements", data.improvements);
 
         results.style.display = "block";
+
         statusText.textContent = "Your analysis is ready!";
+
+        results.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
 
       } catch (error) {
         statusText.textContent =
           error.message || "Something went wrong. Please try again.";
+
       } finally {
         button.disabled = false;
         button.textContent = "Analyze My Resume";
       }
+    });
+
+    document.getElementById("retryButton").addEventListener("click", () => {
+      results.style.display = "none";
+      statusText.textContent = "Ready for another analysis.";
+
+      form.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
     });
   </script>
 
