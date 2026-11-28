@@ -76,7 +76,7 @@ The ATS score is an estimate, not a real employer ATS result.
 `;
 
     const apiUrl =
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent";
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
 
     let result;
     let lastStatus = 502;
